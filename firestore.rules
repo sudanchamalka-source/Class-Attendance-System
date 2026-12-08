@@ -7,7 +7,7 @@ service cloud.firestore {
     function isStaff() {
       return request.auth != null
         && request.auth.token.email in [
-          'YOUR-EMAIL@gmail.com'
+          'sample@gmail.com'
           // , 'assistant@gmail.com'
         ];
     }
