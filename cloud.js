@@ -53,7 +53,7 @@ function push(){const loc=localMap(D),ops=[];loc.forEach((j,k)=>{if(last.get(k)!
  for(let i=0;i<ops.length;i+=400){const b=Fs.writeBatch(db);
   ops.slice(i,i+400).forEach(([k,j])=>{const p=k.indexOf('/'),ref=Fs.doc(db,k.slice(0,p),k.slice(p+1));j===null?b.delete(ref):b.set(ref,{j})});
   inflight++;st('⏳ සුරකිමින්...');
-  b.commit().then(()=>{inflight--;if(!inflight)st('☁️ සමමුහුර්ත කළා');recon(false)}).catch(e=>{inflight--;last=flat();st('⛔ සුරැකීම අසාර්ථකයි: '+(e.code||e.message))})}}
+  b.commit().then(()=>{inflight--;if(!inflight){st('☁️ සමමුහුර්ත කළා');window.onCloudSaved&&window.onCloudSaved()}recon(false)}).catch(e=>{inflight--;last=flat();window.onCloudFail&&window.onCloudFail();st('⛔ සුරැකීම අසාර්ථකයි: '+(e.code||e.message))})}}
 function recon(own){if(!COLS.every(c=>rem[c]))return;const r=flat();
  if(!ready){ready=true;
   if(!r.size){last=new Map();push()}
@@ -73,12 +73,12 @@ function showLogin(m){
  if(m)msg(m);
  $$o('#ls').onclick=()=>{const p=$$o('#lp');p.type=p.type=='password'?'text':'password'};
  const go2=()=>{const e=$$o('#le').value.trim(),p=$$o('#lp').value;if(!e||!p)return msg('ඊමේල් සහ මුරපදය ඇතුළත් කරන්න.');const b=$$o('#lb');b.disabled=true;b.textContent='පිවිසෙමින්...';msg('');
-  Au.signInWithEmailAndPassword(auth,e,p).then(()=>{msg('🔄 දත්ත පූරණය වෙමින්...',1)}).catch(x=>{msg(M[x.code]||x.code);b.disabled=false;b.textContent='පිවිසෙන්න'})};
+  Au.signInWithEmailAndPassword(auth,e,p.length<6?p+'#'.repeat(6-p.length):p).then(()=>{msg('🔄 දත්ත පූරණය වෙමින්...',1)}).catch(x=>{msg(M[x.code]||x.code);b.disabled=false;b.textContent='පිවිසෙන්න'})};
  $$o('#lb').onclick=go2;o.onkeydown=e=>{if(e.key=='Enter')go2()};
  $$o('#lf').onclick=()=>{const e=$$o('#le').value.trim();if(!e)return msg('මුලින් ඔබේ ඊමේල් ලිපිනය ඇතුළත් කරන්න.');Au.sendPasswordResetEmail(auth,e).then(()=>msg('✔ මුරපදය ප්‍රතිසැකසුම් ලින්කුව ඊමේල් වෙත යවා ඇත. (Spam ෆෝල්ඩරයත් බලන්න)',1)).catch(x=>msg(M[x.code]||x.code))};
  setTimeout(()=>$$o('#le').focus(),50)}
 so.onclick=()=>Au.signOut(auth);
 Au.onAuthStateChanged(auth,u=>{
- if(u){so.hidden=false;st('🔄 සම්බන්ධ වෙමින්...');if(!unsubs.length)listen()}
- else{unsubs.forEach(f=>f());unsubs=[];rem={};ready=false;last=new Map();so.hidden=true;st('');const m=deny;deny='';showLogin(m)}});
+ if(u){window.cloudOn=true;so.hidden=false;st('🔄 සම්බන්ධ වෙමින්...');if(!unsubs.length)listen()}
+ else{window.cloudOn=false;unsubs.forEach(f=>f());unsubs=[];rem={};ready=false;last=new Map();so.hidden=true;st('');const m=deny;deny='';showLogin(m)}});
 })();
