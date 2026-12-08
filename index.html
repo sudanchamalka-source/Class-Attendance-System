@@ -224,7 +224,20 @@ const LADY=/female|woman|zira|aria|jenny|samantha|karen|tessa|moira|victoria|sus
 const ladyV=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const pk=OP.vc&&vs.find(v=>v.name==OP.vc);if(pk)return pk;return vs.find(v=>/female/i.test(v.name))||vs.find(v=>LADY.test(v.name)&&!MALE.test(v.name))||null}catch(e){return null}};
 const fillV=()=>{const s=$('#ovc');if(!s)return;let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}s.innerHTML='<option value="">ස්වයංක්‍රීය (කාන්තා හඬ)</option>'+vs.map(v=>'<option value="'+E(v.name)+'">'+E(v.name)+'</option>').join('');s.value=OP.vc||''};
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{speechSynthesis.getVoices();fillV()}}catch(e){}
-const snd=t=>{if(OP.snd===false)return;if(t=='ok'){beep(880,.12);beep(1320,.2,.13);try{const u=new SpeechSynthesisUtterance('Marked successfully'),v=ladyV();u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=.95;u.pitch=v?(OP.vc?1:1.1):1.5;speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),300)}catch(e){}}else{beep(320,.18);beep(240,.25,.2)}};
+let VT='';
+const speak=txt=>{if(OP.snd===false)return;try{const u=new SpeechSynthesisUtterance(txt),v=ladyV();u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=.95;u.pitch=v?(OP.vc?1:1.1):1.5;speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),200)}catch(e){}};
+const snd=t=>{if(OP.snd===false){if(t=='ok'&&VT&&window.cloudOn)window._cv=VT;VT='';return}if(t=='ok'){beep(880,.12);beep(1320,.2,.13);const tx=VT||'Marked successfully';VT='';if(window.cloudOn){window._cv=tx}else speak(tx)}else{VT='';beep(320,.18);beep(240,.25,.2)}};
+/* ---- Cloud save success pop-up (green tick + voice) ---- */
+(()=>{const css=document.createElement('style');css.textContent='@keyframes okp{0%{transform:scale(0)}60%{transform:scale(1.18)}100%{transform:scale(1)}}@keyframes okd{to{stroke-dashoffset:0}}#okc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:300;background:#fff;color:#14246a;border-radius:22px;padding:24px 30px;text-align:center;box-shadow:0 18px 60px #0007;border-top:6px solid #16a56a;min-width:230px;max-width:90vw}#okc .ck,.okb .ck{width:84px;height:84px;border-radius:50%;background:#16a56a;margin:0 auto 10px;display:grid;place-items:center;animation:okp .45s ease-out}.okb .ck{width:56px;height:56px}#okc svg,.okb svg{width:56%;height:56%}#okc path,.okb path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:okd .4s .25s ease-out forwards}#okc b{font-size:18px;color:#16a56a;display:block}.okb{margin:0 0 10px}.okb b{color:#16a56a;font-size:15px}[data-theme=dark] #okc{background:#1a2350;color:#fff}';document.head.appendChild(css);
+const CK='<div class="ck"><svg viewBox="0 0 52 52"><path d="M13 27l9 9 17-19"/></svg></div>';
+window.onCloudSaved=()=>{const tx=window._cv;if(!tx)return;window._cv=null;
+ const si=/Fee/i.test(tx)?'ගාස්තුව සාර්ථකව යාවත්කාලීන විය':'පැමිණීම සාර්ථකව යාවත්කාලීන විය';
+ const sp=document.querySelector('#sp .mb');
+ if(sp&&!sp.querySelector('.okb')){sp.insertAdjacentHTML('afterbegin','<div class="okb">'+CK+'<b>'+si+'</b></div>');const e=document.querySelector('#sp');clearTimeout(e._t);e._t=setTimeout(()=>e.remove(),4000)}
+ else if(!sp){let o=document.querySelector('#okc');if(o)o.remove();o=document.createElement('div');o.id='okc';o.innerHTML=CK+'<b>'+si+'</b>';document.body.appendChild(o);setTimeout(()=>o.remove(),2800)}
+ speak(tx)};
+window.onCloudFail=()=>{window._cv=null;try{beep(320,.18);beep(240,.25,.2)}catch(e){}};
+})();
 new MutationObserver(()=>{const b=$('#cs');if(!b||$('#opts'))return;
  b.parentElement.insertAdjacentHTML('afterend','<div id="opts" style="display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 2px 10px;font-size:14px"><label><input type="checkbox" id="osn" '+(OP.snd!==false?'checked':'')+'> 🔊 සාර්ථක ශබ්දය</label><label><input type="checkbox" id="owa" '+(OP.wa?'checked':'')+'> 💬 ස්කෑන් කළ විට WhatsApp auto විවෘත කරන්න</label><label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">🎙️ හඬ: <select id="ovc" style="max-width:220px;font-size:14px;padding:6px"></select><button type="button" class="sb" id="ovt">▶ ඇහුම්කන්න</button></label></div>');fillV();$('#ovc').onchange=e=>{opSet('vc',e.target.value);snd('ok')};$('#ovt').onclick=()=>snd('ok');
  $('#osn').onchange=e=>{opSet('snd',e.target.checked);if(e.target.checked)snd('ok')};$('#owa').onchange=e=>opSet('wa',e.target.checked)}).observe(document.body,{childList:true,subtree:true});
@@ -250,7 +263,7 @@ function mark(id){const s=fs(id);
  if(!(s.cl||[]).includes(k))return scanCard(s,'er','මෙම පන්තියට අයත් නොවේ');
  const m=((D.a[S.m]=D.a[S.m]||{})[k]=D.a[S.m][k]||{}),l=m[S.day]=m[S.day]||[];
  if(l.includes(id))return scanCard(s,'dup','දැනටමත් සටහන් කර ඇත');
- l.push(id);save();list();scanCard(s,'ok','✔ පැමිණීම සටහන් කළා'+(sw?' <small>(පන්තිය ස්වයංක්‍රීයව මාරු විය)</small>':''))}
+ l.push(id);VT='Attendance updated successfully';save();list();scanCard(s,'ok','✔ පැමිණීම සටහන් කළා'+(sw?' <small>(පන්තිය ස්වයංක්‍රීයව මාරු විය)</small>':''))}
 function qdec(src,w,h,c,x){ /* jsQR – රූපය කුඩා කර පරීක්ෂා කරයි */
  const sc=Math.min(1,720/Math.max(w,h));c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));x.drawImage(src,0,0,c.width,c.height);
  const d=x.getImageData(0,0,c.width,c.height),r=window.jsQR&&jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});return r?r.data:''}
@@ -512,7 +525,7 @@ function payFee(id){const c=cs();if(!c)return scanPop(null,'er','පන්ති
  let c2=c;if(!(s.cl||[]).includes(c.id)){const nk=(s.cl||[]).find(x=>D.c.some(y=>y.id==x));if(!nk)return scanPop(s,'er','මෙම ශිෂ්‍යයා කිසිම පන්තියකට අයත් නොවේ');
   S.c=nk;c2=D.c.find(x=>x.id==nk);$$('[data-pc]').forEach(b=>b.classList.toggle('on',b.dataset.pc==nk))}
  const a=arr(s,c2);if(!a.length){fl();return scanPop(s,'dup','සියලු ගාස්තු ගෙවා ඇත','<b>'+E(c2.name)+'</b><br>'+S.m+' දක්වා හිඟයක් නැත')}
- const m=a[0];((D.f[m]=D.f[m]||{})[c2.id]=D.f[m][c2.id]||{})[s.id]=ld();save();
+ const m=a[0];((D.f[m]=D.f[m]||{})[c2.id]=D.f[m][c2.id]||{})[s.id]=ld();VT='Fee payment updated successfully';save();
  const rest=a.length-1;
  scanPop(s,'ok','ගාස්තුව සටහන් කළා','<b>'+E(c2.name)+'</b><br>'+m+' මාසය: <b style="color:#16a56a">'+rs(c2.fee)+'</b>'+(rest?'<br><span style="color:#e0527a;font-weight:700">තවත් හිඟ මාස '+rest+'ක් ඇත ('+rs(rest*c2.fee)+')</span>':'<br>දැන් සියල්ල ගෙවා ඇත'),(rp=>()=>shareRcpt(s,rp))(rcptPrep(s,c2,m,ld())),'🧾 රිසිට්පත (රූපය) WhatsApp යවන්න');
  fl()}
